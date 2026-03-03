@@ -47,7 +47,8 @@ object Scalajsld {
     logLevel: Level = Level.Info,
     importMap: Option[File] = None,
     longRunning: Boolean = false,
-    emitWasm: Boolean = false
+    emitWasm: Boolean = false,
+    withContentHash: Boolean = false
   )
 
   private def moduleInitializer(
@@ -237,6 +238,9 @@ object Scalajsld {
       opt[Unit]("emitWasm")
         .action((_, c) => c.copy(emitWasm = true))
         .text("If present, use the _experimental_ web assembly backend in the linker")
+      opt[Unit]("withContentHash")
+        .action((_, c) => c.copy(withContentHash = true))
+        .text("If present, include a content hash in emitted file names")
       opt[Unit]('d', "debug")
         .action((_, c) => c.copy(logLevel = Level.Debug))
         .text("Debug mode: Show full log")
@@ -320,6 +324,7 @@ object Scalajsld {
         .withBatchMode(true)
         .withJSHeader(options.jsHeader)
         .withMinify(options.fullOpt)
+        .withContentHash(options.withContentHash)
         .withExperimentalUseWebAssembly(options.emitWasm)
 
       val linker = StandardImpl.linker(config)

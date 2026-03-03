@@ -116,6 +116,37 @@ class Tests extends munit.FunSuite {
       .call(cwd = dir)
     val splitRunOutput = splitRunRes.out.trim()
     assert(splitRunOutput == "asdf 2")
+
+    os.makeDir.all(dir / "test-output-hash")
+    os.proc(
+      launcher,
+      "--stdlib",
+      scalaJsLibraryCp,
+      "-s",
+      "--outputDir",
+      "test-output-hash",
+      "--moduleSplitStyle",
+      "SmallestModules",
+      "--moduleKind",
+      "CommonJSModule",
+      "--withContentHash",
+      "-mm",
+      "Foo.main",
+      "bin"
+    ).call(cwd = dir, stdin = os.Inherit, stdout = os.Inherit)
+
+    val jsFilesWithHash = os.list(dir / "test-output-hash").collect {
+      case p if p.last.endsWith(".js") && os.isFile(p) => p.last
+    }.toSet
+    assert(jsFilesWithHash.nonEmpty)
+
+    val mainHashJsPattern = raw"main\.[0-9a-f]+\.js".r
+
+    val hashedMainFiles = jsFilesWithHash.collect {
+      case name if mainHashJsPattern.matches(name) => name
+    }
+    assertEquals(hashedMainFiles.size, 1)
+    assert(!jsFilesWithHash.contains("main.js"))
   }
 
   test("longRunning") {
